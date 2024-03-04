@@ -388,15 +388,3 @@ df.withColumn("hour", F.date_trunc('hour',F.to_timestamp("timestamp","yyyy-MM-dd
 df.withColumn("minute", F.date_trunc('minute',F.to_timestamp("timestamp","yyyy-MM-dd HH:mm:ss 'UTC'")))\
   .show(truncate=False)
 ```
-
-
-
-
-
-
-
-
-
-
-
-
