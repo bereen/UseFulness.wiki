@@ -113,6 +113,14 @@ spark.stop()
 
 [Подробнее](https://spark.apache.org/docs/2.4.0/configuration.html)
 
+## Нормальный вывод .show(3, False)
+from IPython.core.display import HTML
+display(HTML("<style>pre { white-space: pre !important;}</style"))
+
+## Убрать логирование
+spark.sparkContext.setLogLevel('OFF')
+spark.sparkContext.getConf().getAll()
+
 # Распределённые форматы файлов
 Хранить большие объёмы данных в таких форматах как csv или excel крайне неэффективно.<br>
 Самые популярные и часто используемые три формата: <b>avro, orс (optimized row columnar) и parquet</b>.
