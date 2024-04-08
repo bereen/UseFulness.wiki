@@ -29,3 +29,4 @@ AUC | Оценка
 <!--EndFragment-->
 
 ## AUC-PR
+https://loginom.ru/blog/classification-quality
