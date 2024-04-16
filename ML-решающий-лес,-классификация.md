@@ -31,4 +31,7 @@ AUC | Оценка
 ## AUC-PR
 https://loginom.ru/blog/classification-quality
 # Кросс валдиация
+Смотрю
 https://stackoverflow.com/questions/32769573/how-to-cross-validate-randomforest-model
+Поиск
+https://ya.ru/search/?text=pyspark+кроссвалидация+лес&lr=213
