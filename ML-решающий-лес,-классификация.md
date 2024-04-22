@@ -30,8 +30,195 @@ AUC | Оценка
 
 ## AUC-PR
 https://loginom.ru/blog/classification-quality
+
+
 # Кросс валдиация
+Первая часть представляет собой обучающую модель, настройку параметров модели перекрестной проверки и сохранение;
+
+Вторая часть - это модель загрузки и тестовая модель и получение рейтинга важности функции
+```{.python}
+# -*- coding:utf-8 -*-
+ 
+Obtaining feature data ### and column
+from pyspark.sql import SparkSession
+ 
+spark = SparkSession.builder.appName("RF").enableHiveSupport().getOrCreate()
+ 
+data = spark.sql("SELECT * FROM db.data where event_date >= '2019-06-21' and event_date <= '2019-06-23'")
+ # Numeric null value processing
+data = data.na.fill(value=0.0, subset=['column', ...])
+ # Character null value treatment
+data = data.na.fill(value='0', subset=['column', ...])
+ 
+featureList = []
+columns = data.columns
+ # Take column wherein
+featureList.extend(columns[21:-1])
+ 
+ Wherein the processing ###
+import pyspark.ml.feature as ft
+ 
+ # Discrete feature processing
+labelIndexer = ft.StringIndexer(inputCol="label", outputCol="indexedLabel", handleInvalid='skip')
+data = labelIndexer.fit(data).transform(data)
+e_localday_indexed = ft.StringIndexer(inputCol="e_localday", outputCol="indexedE_localday", handleInvalid='skip')
+data = e_localday_indexed.fit(data).transform(data)
+is_organic_indexed = ft.StringIndexer(inputCol="is_organic", outputCol="indexedIs_organic", handleInvalid='skip')
+data = is_organic_indexed.fit(data).transform(data)
+ 
+ # Label features reversal processing when viewing the results may be used to predict
+labelConverter = ft.IndexToString(inputCol="indexedLabel", outputCol="predictedLabel")
+ 
+ # Use VectorAssembler create a feature vector
+featuresCreator = ft.VectorAssembler(inputCols=featureList, outputCol='features')
+ 
+ ### Creating evaluator Create an estimator
+import pyspark.ml.classification as cl
+ 
+RFclassifier = cl.RandomForestClassifier(
+    labelCol='indexedLabel')
+ 
+ ### cross validation grid search Grid search parameters to obtain optimal super
+import pyspark.ml.tuning as tune
+ 
+grid = tune.ParamGridBuilder()\
+    .addGrid(RFclassifier.maxDepth, [6, 8, 10]) \
+    .addGrid(RFclassifier.numTrees, [20, 25, 30])\
+    .addGrid(RFclassifier.featureSubsetStrategy, ['onethird', 'sqrt', 'log2'])\
+    .build()
+    
+ Create a pipeline ### to create a pipe
+from pyspark.ml import Pipeline
+pipeline = Pipeline(stages=[featuresCreator])
+data_transformer = pipeline.fit(data)
+ 
+ ## model fitting and performance evaluation Fit the model & Model performance
+ 
+ # Use BinaryClassificationEvaluator assess model performance
+import pyspark.ml.evaluation as ev
+ 
+ # Dichotomous evaluator
+evaluator = ev.BinaryClassificationEvaluator(rawPredictionCol='probability', labelCol='indexedLabel')
+ 
+ # 5 fold cross validation for
+cv = tune.CrossValidator(
+    estimator=RFclassifier, 
+    estimatorParamMaps=grid, 
+    evaluator=evaluator,
+    numFolds=5
+)
+ 
+ # Fitting model
+cvModel = cv.fit(data_transformer.transform(data))
+ 
+ # Training model
+prediction = cvModel.transform(data_transformer.transform(data))
+ 
+#results = prediction.select("advertising_id", "prediction", "probability", "label")
+ # See forecasts (first 10 rows)
+#results.show(10)
+ 
+ # Display the optimal parameter combination
+parameters = [
+    (
+        [
+            {key.name: paramValue} 
+            for key, paramValue 
+            in zip(
+                params.keys(), 
+                params.values())
+        ], metric
+    ) 
+    for params, metric 
+    in zip(
+        cvModel.getEstimatorParamMaps(), 
+        cvModel.avgMetrics
+    )
+]
+ 
+print sorted(parameters, key=lambda el: el[1], reverse=True)[0]
+ 
+ Save the model #
+from pyspark.ml import PipelineModel
+ 
+RFmodelPath = './model/rfModel'
+cvModel.bestModel.write().overwrite().save(RFmodelPath)
+```
+Загрузите обученную модель и проверьте результаты на тестовом наборе данных
+
+```{.python}
+# -*- coding:utf-8 -*-
+ 
+from pyspark.sql import SparkSession
+spark = SparkSession.builder.appName("RF_test").enableHiveSupport().getOrCreate()
+ 
+ 
+test_data = spark.sql("SELECT * FROM db.data where event_date >= '2019-06-24' and event_date <= '2019-06-28'")
+ # As with training step
+test_data = test_data.na.fill(value=0.0, subset=['column', ...])
+test_data = test_data.na.fill(value='0', subset=['column', ...])
+ 
+featureList = []
+columns = test_data.columns
+featureList.extend(columns[21:-1])
+ 
+import pyspark.ml.feature as ft
+ 
+labelIndexer = ft.StringIndexer(inputCol="label", outputCol="indexedLabel", handleInvalid='skip')
+test_data = labelIndexer.fit(test_data).transform(test_data)
+e_localday_indexed = ft.StringIndexer(inputCol="e_localday", outputCol="indexedE_localday", handleInvalid='skip')
+test_data = e_localday_indexed.fit(test_data).transform(test_data)
+is_organic_indexed = ft.StringIndexer(inputCol="is_organic", outputCol="indexedIs_organic", handleInvalid='skip')
+test_data = is_organic_indexed.fit(test_data).transform(test_data)
+ 
+featuresCreator = ft.VectorAssembler(inputCols=featureList, outputCol='features')
+test_data = featuresCreator.transform(test_data)
+ 
+from pyspark.ml.evaluation import BinaryClassificationEvaluator
+evaluator = BinaryClassificationEvaluator().setLabelCol('indexedLabel')
+ 
+ # Load the trained model
+from pyspark.ml.classification import RandomForestClassificationModel
+rf = RandomForestClassificationModel.load("/user/ai_data/zhangxin/model/rfModel")
+ 
+ # View auc
+print evaluator.evaluate(rf.transform(test_data))
+ # View ap
+print evaluator.evaluate(rf.transform(test_data), {evaluator.metricName: "areaUnderPR"})
+ 
+ # Importance of access to various features in the model and print in reverse order according to their weights
+features_important = rf.featureImportances
+ks = list(features_important.indices)
+vs = list(features_important.toArray())
+ 
+features_important = tuple(features_important)
+name_index = test_data.schema["features"].metadata["ml_attr"]["attrs"]
+ 
+index_im = zip(ks, vs)
+names = []
+idxs = []
+ 
+for it in name_index['numeric']:
+    names.append(it['name'])
+    idxs.append(it['idx'])
+    
+d = zip(names, idxs)
+p = zip(index_im, d)
+ 
+kv = {}
+for fir, sec in p:
+    kv[sec[0]] = fir[1]
+kv
+ 
+print sorted(kv.items(), 
+       key=lambda el: el[1], 
+       reverse=True)
+ 
+ 
+```
+
 <br>Смотрю<br>
 https://stackoverflow.com/questions/32769573/how-to-cross-validate-randomforest-model
+https://www.programmersought.com/article/94853069494/
 <br>Поиск<br>
 https://ya.ru/search/?text=pyspark+кроссвалидация+лес&lr=213
