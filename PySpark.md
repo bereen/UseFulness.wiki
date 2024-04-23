@@ -169,6 +169,29 @@ df.write.format('csv').mode('overwrite').save('datasets/df/df')
 По сохранённому пути находится папка с именем таблицы, потому что партиционированная таблица представляет собой папку с отдельными файлами. В случае локального компьютера они будут лежать на одном жёстком диске, а в случае кластера будут рассредоточены согласно политике реплицирования кластера.
 <br>Количество файлов равно числу, которое вы указывали в методе repartition(), а найти папку можно по пути, который указывали в методе save().
 
+## [Бакетирование](https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.ml.feature.Bucketizer.html)
+Бакетирование разбивает данные на части, количество которых задается пользователем. Вместо уникальных значений столбца бакетирование стремится разделить данные на равные части, где каждой части присваивается свой ключ на основе вычисления хэш-функции.
+
+Сопоставляет столбец непрерывных объектов со столбцом сегментов объектов. Начиная с версии 3.0.0, [Bucketizer](https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.ml.feature.Bucketizer.html#pyspark.ml.feature.Bucketizer) можно сопоставлять несколько столбцов одновременно, установив параметр [inputCols](https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.ml.feature.Bucketizer.html#pyspark.ml.feature.Bucketizer.inputCols). Обратите внимание, что при установке обоих параметров [inputCol](https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.ml.feature.Bucketizer.html#pyspark.ml.feature.Bucketizer.inputCol) и [inputCols](https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.ml.feature.Bucketizer.html#pyspark.ml.feature.Bucketizer.inputCols) будет выдано исключение. [splits](https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.ml.feature.Bucketizer.html#pyspark.ml.feature.Bucketizer.splits) Параметр используется только для использования одного столбца, а [splitsArray](https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.ml.feature.Bucketizer.html#pyspark.ml.feature.Bucketizer.splitsArray) - для нескольких столбцов.
+class pyspark.ml.feature.Bucketizer(*, splits: Optional[List[float]] = None, inputCol: Optional[str] = None, outputCol: Optional[str] = None, handleInvalid: str = 'error', splitsArray: Optional[List[List[float]]] = None, inputCols: Optional[List[str]] = None, outputCols: Optional[List[str]] = None)
+
+### [В чем разница между партициями и бакетами](https://spark-school.ru/blog/partitioning-vs-bucketing/)
+При использовании партицирования может произойти такое, что создастся много маленьких партиций с записями. А при использовании бакетирования вы сами ограничиваете это количество.
+Категориальные значения лучше разбивать на партиции, а непрерывные на бакеты. Партиции можно также разбить на бакеты, а вот бакеты на партиции нельзя
+<!--StartFragment-->
+Партицирование (Partitioning) | Бакетирование (Bucketing)
+-- | --
+Распределяет данные по строкам | Делит данные на части
+Количество партиций зависит от количества уникальных значений | Количество заранее задается
+Подходит для категориальных значений | Подходит для непрерывных значений
+Хранит данные статически и динамически | Хранит данные динамически
+Выполнение будет быстрым при небольших размерах партиций | Операции map на бакетах будут быстрыми
+Нет возможности хранить данные в отсортированном порядке для каждой партиции | Есть возможность хранить данные в отсортированном порядке для каждой бакета
+Партиции могут быть разбиты на бакеты | Бакеты не могут быть разбиты на партиции
+
+<!--EndFragment-->
+
+
 # Операции записи и добавления
 <b> .write()</b>
 Простая запись файла состоит из четырёх методов:
@@ -183,19 +206,7 @@ df.write.format('csv').mode(*режим записи*).save(*путь куда �
 ```
 df.write.format('csv').mode('append').save('dataseets/df/df')
 ```
-### [В чем разница между партициями и бакетами](https://spark-school.ru/blog/partitioning-vs-bucketing/)
-<!--StartFragment-->
-Партицирование (Partitioning) | Бакетирование (Bucketing)
--- | --
-Распределяет данные по строкам | Делит данные на части
-Количество партиций зависит от количества уникальных значений | Количество заранее задается
-Подходит для категориальных значений | Подходит для непрерывных значений
-Хранит данные статически и динамически | Хранит данные динамически
-Выполнение будет быстрым при небольших размерах партиций | Операции map на бакетах будут быстрыми
-Нет возможности хранить данные в отсортированном порядке для каждой партиции | Есть возможность хранить данные в отсортированном порядке для каждой бакета
-Партиции могут быть разбиты на бакеты | Бакеты не могут быть разбиты на партиции
 
-<!--EndFragment-->
 
 
 
