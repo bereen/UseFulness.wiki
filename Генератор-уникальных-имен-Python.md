@@ -43,3 +43,4 @@ random.shuffle(temp_list)
 username += "".join(temp_list)
 print(username)
 ```
+[Статья](https://www.geeksforgeeks.org/how-to-generate-a-unique-username-using-python/)
