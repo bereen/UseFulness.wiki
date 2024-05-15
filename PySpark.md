@@ -317,6 +317,35 @@ timeprovinceWithRoll = time_province.withColumn("cumulative_confirmed", F.mean("
 # фильтруем данные
 timeprovinceWithRoll.filter(timeprovinceWithLag.date > '2020-03-01').show()
 ```
+## Создание списка значений в строке
+``` {.python}
+(
+    spark.table('tabName')
+    .withColumn('NewColumnName', psf.collect_set(col('ColumnName'))
+        .over(psw.Window
+            .partitionBy('Columns')
+            .orderBy('sampleColumnsSort')
+            .rowsBetween(psw.Window.unboundedPreceding, 0)
+        ) )
+)
+```
+## Подсчет уникальных записей накопительно
+по шагам:
+1. Нумеруем записи последовательно с помощью `row_number()`
+2. Оставляем только те записи, где `row_number()` == 1
+3. Суммируем записи из пункта 2
+``` {.python}
+(
+    spark.table('tabName')
+    .withColumn('row_num', psf.row_number()
+        .over(psw.Window
+            .partitionBy('Columns')
+            .orderBy('sampleColumnsSort')
+        ) )
+    .where(col('row_num')==1)
+    .... agg or with column sum('row_num')
+)
+```
 
 # Методы Действия в Spark
 ## .show(n)
