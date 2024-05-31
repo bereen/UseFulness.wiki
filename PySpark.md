@@ -453,7 +453,9 @@ df.withColumn("hour", F.date_trunc('hour',F.to_timestamp("timestamp","yyyy-MM-dd
   .show(truncate=False)
 df.withColumn("minute", F.date_trunc('minute',F.to_timestamp("timestamp","yyyy-MM-dd HH:mm:ss 'UTC'")))\
   .show(truncate=False)
-```Партицирование ([Partition](https://spark-school.ru/wiki/partition/)ing)	Бакетирование (Bucketing)
+```
+
+Партицирование ([Partition](https://spark-school.ru/wiki/partition/)ing)	Бакетирование (Bucketing)
 Распределяет данные по строкам	Делит данные на части
 Количество партиций зависит от количества уникальных значений	Количество заранее задается
 Подходит для категориальных значений	Подходит для непрерывных значений
@@ -461,6 +463,7 @@ df.withColumn("minute", F.date_trunc('minute',F.to_timestamp("timestamp","yyyy-M
 Выполнение будет быстрым при небольших размерах партиций	Операции map на бакетах будут быстрыми
 Нет возможности хранить данные в отсортированном порядке для каждой партиции	Есть возможность хранить данные в отсортированном порядке для каждой бакета
 Партиции могут быть разбиты на бакеты	Бакеты не могут быть разбиты на партиции
+
 ### Выделим день, год, месяц из даты
 ```
 spark_df.select(
@@ -468,4 +471,25 @@ spark_df.select(
     , month(col("date")).alias('month')
     , dayofmonth(col("date")).alias('day')
 ).show()
+```
+
+### Добавить интервал времени
+```df.withColumn('testing_time', df.testing_time + F.expr('INTERVAL 2 HOURS'))```
+
+### Рассчитать разницу между датами в секундах
+```
+dates = [("1","2019-07-01 12:01:19.111"),
+    ("2","2019-06-24 12:01:19.222"),
+    ("3","2019-11-16 16:44:55.406"),
+    ("4","2019-11-16 16:50:59.406")
+    ]
+df = spark.createDataFrame(data=dates, schema=["id","input_timestamp"])
+
+from pyspark.sql.functions import *
+(
+df.withColumn('from_timestamp',to_timestamp(col('input_timestamp')))
+  .withColumn('end_timestamp', current_timestamp())
+  .withColumn('DiffInSeconds',unix_timestamp("end_timestamp") - unix_timestamp('from_timestamp'))
+  .show(truncate=False)
+)
 ```
