@@ -448,7 +448,48 @@ df.select(psf.split(col('strr'), '|')[0].alias('split_string') #в пример�
 
 ## Посчитать количество символов в строке
 `...psf.length(col("columnName"))` - выводим количество символов в строке.
-
+## .replace()
+```
+df = spark.createDataFrame([
+    (10, 80, "Alice"),
+    (5, None, "Bob"),
+    (None, 10, "Tom"),
+    (None, None, None)],
+    schema=["age", "height", "name"])
+df.na.replace(10, 20).show()
+```
+```
++----+------+-----+
+| age|height| name|
++----+------+-----+
+|  20|    80|Alice|
+|   5|  NULL|  Bob|
+|NULL|    20|  Tom|
+|NULL|  NULL| NULL|
++----+------+-----+
+```
+```
+df.na.replace('Alice', None).show()
++----+------+----+
+| age|height|name|
++----+------+----+
+|  10|    80|NULL|
+|   5|  NULL| Bob|
+|NULL|    10| Tom|
+|NULL|  NULL|NULL|
++----+------+----+
+```
+```
+df.na.replace(['Alice', 'Bob'], ['A', 'B'], 'name').show()
++----+------+----+
+| age|height|name|
++----+------+----+
+|  10|    80|   A|
+|   5|  NULL|   B|
+|NULL|    10| Tom|
+|NULL|  NULL|NULL|
++----+------+----+
+```
 
 
 ## Дата время
