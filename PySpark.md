@@ -547,3 +547,8 @@ df.withColumn('from_timestamp',to_timestamp(col('input_timestamp')))
   .show(truncate=False)
 )
 ```
+
+### resample изменение временного ряда
+https://spark.apache.org/docs/latest/api/python/reference/pyspark.pandas/api/pyspark.pandas.DataFrame.resample.html
+<br>Удобный метод преобразования частоты и повторной выборки временных рядов. Объект должен иметь индекс, подобный datetime (пока поддерживается только DatetimeIndex), или вызывающий объект должен передать метку серии / индекса, подобного datetime, в on параметр keyword.
+<br>Строка смещения или объект, представляющий целевое преобразование. В настоящее время поддерживаются следующие единицы измерения:{‘Y’, ‘A’, ‘M’, ‘D’, ‘H’, ‘T’, ‘MIN’, ‘S’}
