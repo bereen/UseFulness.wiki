@@ -498,6 +498,22 @@ regexp_replace("First_Name", "[^a-zA-Z0-9]+", "_").alias("First_Name"),
 ```
 <br>Строка вывода: `Smith_Jones`
 
+## Задать индекс фрейма данных
+Задайте индекс фрейма данных (метки строк), используя один или несколько существующих столбцов.
+
+Задайте индекс фрейма данных (метки строк), используя один или несколько существующих столбцов или массивов (правильной длины). Индекс может заменить существующий индекс или расширить его.
+https://spark.apache.org/docs/latest/api/python/reference/pyspark.pandas/api/pyspark.pandas.DataFrame.set_index.html
+<br>DataFrame.set_index(keys: Union[Any, Tuple[Any, …], List[Union[Any, Tuple[Any, …]]]], drop: bool = True, append: bool = False, inplace: bool = False)
+```
+df = ps.DataFrame({'month': [1, 4, 7, 10],
+                   'year': [2012, 2014, 2013, 2014],
+                   'sale': [55, 40, 84, 31]},
+                  columns=['month', 'year', 'sale'])
+
+df.set_index('month')
+
+df.set_index(['year', 'month'])
+```
 
 ## Дата время
 ### выделяем из времени час, минуту, день и т.д.
